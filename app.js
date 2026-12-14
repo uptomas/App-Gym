@@ -375,8 +375,8 @@ function emblem(idx, size = 64, cls = '') {
   const id = 'em' + (gid++);
   if (idx === null || idx === undefined) {
     return `<svg class="emblem unranked ${cls}" width="${size}" height="${size}" viewBox="0 0 100 100">
-      <polygon points="50,12 82,30 82,70 50,88 18,70 18,30" fill="#0b1630" stroke="#3a5687" stroke-width="2" stroke-dasharray="5 4"/>
-      <text x="50" y="62" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="30" fill="#3a5687">?</text></svg>`;
+      <polygon points="50,12 82,30 82,70 50,88 18,70 18,30" fill="#1b1b20" stroke="#4a4a55" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="50" y="62" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="30" fill="#5c5c66">?</text></svg>`;
   }
   const r = RANKS[idx], t = TIERS[r.tier], ti = r.tier;
   const A = `url(#${id}a)`;
@@ -424,7 +424,7 @@ function bodyMap(muscles, sel) {
   const part = ([k, slug, d]) => slug === 'hair' ? `<path class="bm-hair" d="${d}"/>` : slug === 'hair-line' ? `<path class="bm-hairline" d="${d}"/>` : `<path ${k ? cls(k) : 'class="bm-n"'} d="${d}"/>`;
   return `<svg class="bodymap" viewBox="0 70 1448 1350" role="img" aria-label="Muscle map">
     <defs><radialGradient id="bmVol" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
-      <radialGradient id="bmGlow" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2f6bff" stop-opacity=".22"/><stop offset="1" stop-color="#2f6bff" stop-opacity="0"/></radialGradient></defs>
+      <radialGradient id="bmGlow" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="362" cy="760" rx="330" ry="640" fill="url(#bmGlow)"/><ellipse cx="1086" cy="760" rx="330" ry="640" fill="url(#bmGlow)"/>
     ${A.front.map(part).join('')}${A.back.map(part).join('')}
     <g class="bm-vol">${[...A.front, ...A.back].filter(([k]) => k).map(([, , d]) => `<path d="${d}"/>`).join('')}</g>
@@ -471,7 +471,7 @@ const VIEWS = {
     const recent = [...C.prList].reverse().slice(0, 6);
     const pct = Math.round(L.cur / L.need * 100);
     return `
-    <section class="panel status-card">
+    <section class="panel status-card" style="--rk:${C.count ? TIERS[rk.tier].glow : '#c8ff2e'}">
       <div class="panel-title"><span>STATUS</span></div>
       <div class="status-top">
         <div class="lvl-block">
@@ -485,7 +485,7 @@ const VIEWS = {
           <div class="kv"><span>POWER</span><b class="pwr">${fmt(powerLevel(C.mmr), 0)}</b></div>
           <div class="kv"><span>WEIGHT</span><b>${fmtKg(p.bw)}</b></div>
         </div>
-        <button class="status-emblem" data-go="ranking">${emblem(C.count ? C.rank : null, 84, 'float')}</button>
+        <button class="status-emblem" data-go="ranking">${emblem(C.count ? C.rank : null, 72, 'float')}</button>
       </div>
       <div class="xp">
         <div class="xp-row"><span>EXP</span><span>${fmt(L.cur, 0)} / ${fmt(L.need, 0)}</span></div>
@@ -592,7 +592,7 @@ const VIEWS = {
       </li>`;
     }).join('');
     return `
-    <section class="panel rank-hero tier-bg-${t.key}" style="--glow:${C.count ? t.glow : '#3a5687'}">
+    <section class="panel rank-hero tier-bg-${t.key}" style="--glow:${C.count ? t.glow : '#4a4a55'}">
       <div class="panel-title"><span>STRENGTH RANKING</span></div>
       ${C.count && C.ranked.length && C.placement ? `<div class="placement">PLACEMENTS · ${C.musclesRanked}/4 muscles ranked</div>` : ''}
       <div class="hero-emblem">${emblem(C.ranked.length ? C.rank : null, 170, 'float')}</div>
@@ -857,11 +857,11 @@ function chart(hist) {
   const id = 'ch' + (gid++);
   return `<div class="chart"><div class="chart-lbl"><span>ESTIMATED 1RM PROGRESS</span><span>${fmt(mn, 0)} → ${fmt(mx, 0)} kg</span></div>
   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb6ff" stop-opacity=".45"/><stop offset="1" stop-color="#3fb6ff" stop-opacity="0"/></linearGradient></defs>
-    ${[0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(90,160,255,.12)"/>`).join('')}
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ff2e" stop-opacity=".28"/><stop offset="1" stop-color="#c8ff2e" stop-opacity="0"/></linearGradient></defs>
+    ${[0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(255,255,255,.07)"/>`).join('')}
     <polygon points="${pts[0][0]},${H} ${line} ${pts[pts.length - 1][0]},${H}" fill="url(#${id})"/>
-    <polyline points="${line}" fill="none" stroke="#5fd3ff" stroke-width="2.2" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 4px #3fa9ff)"/>
-    ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#e6f6ff"/>`).join('')}
+    <polyline points="${line}" fill="none" stroke="#c8ff2e" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+    ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#c8ff2e"/>`).join('')}
   </svg></div>`;
 }
 
@@ -899,7 +899,7 @@ function chartFrame(mn, mx, ts, Y) {
 
 function lineChart(id, pts, o = {}) {
   if (pts.length < 2) return `<p class="hint chart-empty">${o.empty || 'Not enough data yet.'}</p>`;
-  const color = o.color || '#5fd3ff';
+  const color = o.color || '#c8ff2e';
   const ts = pts.map(p => dateObj(p.t).getTime());
   let mn = Math.min(...pts.map(p => p.v)), mx = Math.max(...pts.map(p => p.v));
   if (o.goal) { mn = Math.min(mn, o.goal); mx = Math.max(mx, o.goal); }
@@ -944,7 +944,7 @@ function barChart(id, bars) {
     + [...new Set(lbl)].map((i, k, arr) => `<text x="${X(i).toFixed(1)}" y="${CHH - 7}" class="lc-x" text-anchor="${n === 1 ? 'middle' : k === 0 ? 'start' : k === arr.length - 1 ? 'end' : 'middle'}">${fmtDateShort(bars[i].t)}</text>`).join('');
   let li = n - 1; while (li > 0 && !bars[li].v) li--;
   const last = xy[li];
-  return `<div class="lc" data-chart="${id}" style="--c:#5fd3ff">
+  return `<div class="lc" data-chart="${id}" style="--c:#c8ff2e">
     <div class="lc-read" id="${id}-read">${readout(CH[id], li)}</div>
     <svg viewBox="0 0 ${CW} ${CHH}" role="img" aria-label="Weekly volume chart">
       ${frame}
@@ -2084,31 +2084,6 @@ document.addEventListener('keydown', ev => {
     const ins = $$('.sheet .set input'); const i = ins.indexOf(ev.target); ins[i + 1]?.focus();
   }
 });
-
-/* ---------- fundo com partículas ---------- */
-(function particles() {
-  const c = $('#bg'), x = c.getContext('2d');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let w, h, ps = [];
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  function size() { w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
-  function mk(y) { return { x: Math.random() * w, y: y ?? Math.random() * h, r: (Math.random() * 1.6 + 0.4) * dpr, s: (Math.random() * 0.35 + 0.08) * dpr, a: Math.random() * 0.6 + 0.2, p: Math.random() * 6.28 }; }
-  size(); addEventListener('resize', size);
-  ps = Array.from({ length: Math.round(Math.min(70, innerWidth / 12)) }, () => mk());
-  function frame(t) {
-    x.clearRect(0, 0, w, h);
-    for (const p of ps) {
-      p.y -= p.s; p.x += Math.sin(t / 2000 + p.p) * 0.15 * dpr;
-      if (p.y < -10) Object.assign(p, mk(h + 10));
-      const al = p.a * (0.6 + 0.4 * Math.sin(t / 700 + p.p));
-      x.beginPath(); x.fillStyle = `rgba(110,190,255,${al})`; x.shadowColor = '#3fa9ff'; x.shadowBlur = 8 * dpr;
-      x.arc(p.x, p.y, p.r, 0, 6.28); x.fill();
-    }
-    if (!reduce && !document.hidden) requestAnimationFrame(frame);
-  }
-  frame(0);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduce) requestAnimationFrame(frame); });
-})();
 
 /* ---------- arranque ---------- */
 if (state.activeDraft) { draft = state.activeDraft; draftMin = true; }
