@@ -478,6 +478,7 @@ function render(anim = true) {
 }
 function go(tab) { state.tab = tab; save(); render(); window.scrollTo({ top: 0 }); }
 
+let openRec = null; // mantém aberto o recorde depois de mudar as roldanas
 const VIEWS = {
   status() {
     const L = C.level, p = state.profile;
@@ -790,7 +791,8 @@ const VIEWS = {
         const def = getEx(s.id); if (!def) return '';
         const ri = s.bestMMR !== null ? rankIdx(s.bestMMR) : null;
         const lbl = w => def.bw ? (w ? `BW+${fmt(w)}kg` : 'BW') : fmtKg(w);
-        return `<details class="panel rec">
+        const pulVals = canPulley(s.id) ? [...new Set(state.workouts.flatMap(w => w.exercises.filter(e => e.exId === s.id).map(pulOf)))] : null;
+        return `<details class="panel rec" data-rec="${s.id}"${openRec === s.id ? ' open' : ''}>
           <summary>
             ${emblem(ri, 44)}
             <div class="rec-main">
@@ -806,6 +808,11 @@ const VIEWS = {
           </div>
           ${chart(s.hist)}
           <button class="btn sm ghost wide" data-progex="${s.id}">VIEW PROGRESS & TARGET ›</button>
+          ${pulVals ? `<div class="pulley rec-pul">
+            <span>PULLEYS</span>
+            <div class="pul-seg">${[1, 2, 3, 4].map(n => `<button class="${pulVals.length === 1 && pulVals[0] === n ? 'on' : ''}" data-recpul="${s.id}:${n}">${n}</button>`).join('')}</div>
+            <small class="pul-hint">${pulVals.length > 1 ? 'Mixed — your workouts use different pulley setups. ' : ''}Tap to set this on all ${s.sessions} logged workouts. With 2 pulleys the real load is half the stack.</small>
+          </div>` : ''}
           <ul class="hist">${[...s.hist].reverse().slice(0, 8).map(h => `<li><span>${fmtDate(h.date)}</span><span>top ${lbl(h.w)}</span><span>vol ${fmtKg(h.v, 0)}</span><span>1RM ${fmt(h.e1, 0)}</span></li>`).join('')}</ul>
         </details>`;
       }).join('')}`;
@@ -1880,7 +1887,7 @@ function demoData() {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-tab],[data-act],[data-go],[data-edit],[data-addset],[data-delset],[data-delex],[data-pick],[data-copy],[data-filter],[data-delcustom],[data-muscle],[data-rest],[data-range],[data-metric],[data-progex],[data-wview],[data-eq],[data-preset],[data-split],[data-goal],[data-len],[data-swap],[data-startday],[data-rankview],[data-pedit],[data-pdone],[data-pmove],[data-pdel],[data-padd],[data-preplace],[data-wday],[data-noteset],[data-pul]');
+  const el = ev.target.closest('[data-tab],[data-act],[data-go],[data-edit],[data-addset],[data-delset],[data-delex],[data-pick],[data-copy],[data-filter],[data-delcustom],[data-muscle],[data-rest],[data-range],[data-metric],[data-progex],[data-wview],[data-eq],[data-preset],[data-split],[data-goal],[data-len],[data-swap],[data-startday],[data-rankview],[data-pedit],[data-pdone],[data-pmove],[data-pdel],[data-padd],[data-preplace],[data-wday],[data-noteset],[data-pul],[data-recpul]');
   if (!el) {
     if (ev.target.id === 'modal' && !$(".sys-window.k-warn, .sys-window.no-dismiss")) closeModal();
     return;
@@ -1950,6 +1957,16 @@ document.addEventListener('click', async ev => {
     const ei = +el.closest('.ex-card').dataset.ei; draft.exercises[ei].sets.splice(+d.delset, 1);
     if (!draft.exercises[ei].sets.length) draft.exercises[ei].sets.push({ w: '', r: '' });
     return renderEditor();
+  }
+  if (d.recpul) {
+    const [id, nStr] = d.recpul.split(':'), n = +nStr, def = getEx(id);
+    const list = state.workouts.flatMap(w => w.exercises.filter(e => e.exId === id));
+    if (list.every(e => pulOf(e) === n)) return;
+    const ok = await sysConfirm(`Set <b>${n} pulley${n > 1 ? 's' : ''}</b> on all <b>${list.length}</b> logged workouts with <b>${esc(def.name)}</b>?<br><br>The weights you typed stay the same — records, 1RM and rank are recalculated with the real load${n > 1 ? ` (stack ÷ ${n})` : ''}. You can change it back at any time.`, 'APPLY', 'CANCEL');
+    if (!ok) return;
+    list.forEach(e => { if (n > 1) e.pul = n; else delete e.pul; });
+    openRec = id; save(); render(false); openRec = null;
+    return toast(`${def.name}: ${n} pulley${n > 1 ? 's' : ''} on ${list.length} workouts`, 'ok');
   }
   if (d.pul) {
     const [ei, n] = d.pul.split(':').map(Number);
