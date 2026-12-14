@@ -9,7 +9,7 @@ A gamified gym tracker: log your workouts, break personal records and climb the 
   - `▲ WEIGHT PR`: the heaviest set of the workout beats your all-time heaviest for that exercise.
   - `◆ VOLUME PR`: your best set (weight × reps) beats your best single-set volume.
   - PRs light up live while you type and appear in the history, the feed and a System notification.
-- **Power-up ranking**: Earthling → Kai-Rep → Super Swole → Super Swole 2 → Super Swole 3 → Super Swole God → Super Swole Blue (each with I, II, III) → Ultra Gainstinct, plus an exponential **Power Level** that goes over 9000 at Ultra Gainstinct.
+- **Strength ranking**: Untrained → Beginner → Novice → Intermediate → Proficient → Advanced → Elite (each with I, II, III) → World Class, matching common strength standards, plus an exponential **Power Level** that passes 9000 at World Class.
   - Per exercise: **70% estimated 1RM + 30% best set volume**, both relative to bodyweight on that day, compared against strength standards (beginner → elite) and converted to MMR. Reps above 12 don't count, and training more often or earning EXP never raises your rank — only lifting heavier or doing a bigger set does.
   - **Muscle map** (front and back): each muscle (chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, abs, forearms, obliques) takes the rank of your best exercise for it and is painted in its league colour.
   - Overall rank = average of the 8 main muscles. Untrained muscles count as 0, so a balanced physique climbs faster. You finish placements with 4 ranked muscles.

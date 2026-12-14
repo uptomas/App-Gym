@@ -30,15 +30,15 @@ const blendMMR = (str, vol) => W_STR * str + W_VOL * vol;
 
 /* ---------- ranks (estilo liga competitiva) ---------- */
 const TIERS = [
-  // transformações de poder (as chaves internas mantêm-se para compatibilidade)
-  { key: 'bronze', name: 'Earthling', c1: '#e6ebf5', c2: '#4a5570', glow: '#a3adc2' },
-  { key: 'silver', name: 'Kai-Rep', c1: '#ffb3b3', c2: '#8a0f0f', glow: '#ff3b3b' },
-  { key: 'gold', name: 'Super Swole', c1: '#fff3a6', c2: '#a87800', glow: '#ffd21f' },
-  { key: 'plat', name: 'Super Swole 2', c1: '#c8ffe0', c2: '#0a7a3f', glow: '#2bff88' },
-  { key: 'diamond', name: 'Super Swole 3', c1: '#ffd0a0', c2: '#8a3c00', glow: '#ff8a1f' },
-  { key: 'champ', name: 'Super Swole God', c1: '#ffc2ef', c2: '#86105f', glow: '#ff3fc8' },
-  { key: 'gc', name: 'Super Swole Blue', c1: '#c6e2ff', c2: '#0b3a9a', glow: '#2f8fff' },
-  { key: 'legend', name: 'Ultra Gainstinct', c1: '#ecdfff', c2: '#4a1d9e', glow: '#b07cff' },
+  // níveis de força alinhados com as normas (as chaves internas mantêm-se para compatibilidade)
+  { key: 'bronze', name: 'Untrained', c1: '#e6ebf5', c2: '#4a5570', glow: '#a3adc2' },
+  { key: 'silver', name: 'Beginner', c1: '#ffb3b3', c2: '#8a0f0f', glow: '#ff3b3b' },
+  { key: 'gold', name: 'Novice', c1: '#fff3a6', c2: '#a87800', glow: '#ffd21f' },
+  { key: 'plat', name: 'Intermediate', c1: '#c8ffe0', c2: '#0a7a3f', glow: '#2bff88' },
+  { key: 'diamond', name: 'Proficient', c1: '#ffd0a0', c2: '#8a3c00', glow: '#ff8a1f' },
+  { key: 'champ', name: 'Advanced', c1: '#ffc2ef', c2: '#86105f', glow: '#ff3fc8' },
+  { key: 'gc', name: 'Elite', c1: '#c6e2ff', c2: '#0b3a9a', glow: '#2f8fff' },
+  { key: 'legend', name: 'World Class', c1: '#ecdfff', c2: '#4a1d9e', glow: '#b07cff' },
 ];
 const STEP = 75; // MMR por divisão
 const ROMAN = ['I', 'II', 'III'];
@@ -597,7 +597,7 @@ const VIEWS = {
       ${C.count && C.ranked.length && C.placement ? `<div class="placement">PLACEMENTS · ${C.musclesRanked}/4 muscles ranked</div>` : ''}
       <div class="hero-emblem">${emblem(C.ranked.length ? C.rank : null, 170, 'float')}</div>
       <div class="hero-name" style="color:${C.ranked.length ? t.glow : 'var(--muted)'}">${C.ranked.length ? rk.name : 'UNRANKED'}</div>
-      <div class="hero-pwr"><span>POWER LEVEL</span><b>${fmt(powerLevel(C.mmr), 0)}</b>${powerLevel(C.mmr) > 9000 ? '<i>IT\'S OVER 9000!</i>' : ''}</div>
+      <div class="hero-pwr"><span>POWER LEVEL</span><b>${fmt(powerLevel(C.mmr), 0)}</b>${powerLevel(C.mmr) > 9000 ? '<i>TOP RANK</i>' : ''}</div>
       <div class="hero-mmr"><b>${fmt(C.mmr, 0)}</b> MMR</div>
       ${C.ranked.length ? `
       <div class="div-progress">
@@ -628,7 +628,7 @@ const VIEWS = {
         <p>• <b>70% — estimated 1RM</b> (Epley formula).<br>• <b>30% — volume</b>: your best single set (weight × reps).</p><p>Reps above 12 in a set don't count for either, so very long sets with light weight can't inflate your rank.</p>
         <p>Training more often, doing more sets or earning EXP does <b>not</b> raise your rank — only lifting heavier or doing a bigger set does. EXP and levels reward consistency separately.</p>
         <p>Each <b>muscle</b> takes the rank of your best exercise that trains it (e.g. Chest uses the best of your bench presses, pec deck and dips).</p><p>Your <b>overall rank</b> is the average of the 8 main muscles (chest, back, shoulders, biceps, triceps, quads, hamstrings and glutes). Untrained muscles count as 0, so a balanced physique climbs faster. Calves and abs show on the map but don't count. You need 4 ranked muscles to finish placements.</p><p>For bodyweight exercises (pull-ups, dips) your bodyweight + added load counts.</p>
-        <p>Beginner ≈ Kai-Rep · Novice ≈ Super Swole · Intermediate ≈ Super Swole 2 · Advanced ≈ Super Swole God · Elite ≈ Super Swole Blue · beyond elite ≈ Ultra Gainstinct (power level over 9000).</p>
+        <p>The rank names follow common strength standards: <b>Beginner I</b> is a typical beginner lift for your bodyweight, <b>Novice I</b> a novice lift, <b>Intermediate I</b> intermediate, <b>Advanced I</b> advanced and <b>Elite I</b> elite. <b>Proficient</b> sits between intermediate and advanced, and <b>World Class</b> is about 15% beyond elite.</p>
       </details>
     </section>
 
@@ -1769,7 +1769,7 @@ function saveDraft() {
   const overallUp = after.ranked.length && (after.rank > before.rank || (!before.ranked.length));
   if (overallUp) {
     const t = TIERS[RANKS[after.rank].tier];
-    alerts.push({ kind: 'rank', html: `<p class="sys-big">${before.ranked.length ? 'POWER UP!' : 'POWER AWAKENED'}</p>${after.rank === RANKS.length - 1 ? '<p class="over9000">IT\'S OVER 9000!!!</p>' : ''}<div class="alert-emblem" style="--glow:${t.glow}">${emblem(after.rank, 140, 'float')}</div><p class="rank-name" style="color:${t.glow}">${RANKS[after.rank].name}</p>${before.ranked.length ? `<p class="muted">${RANKS[before.rank].name} → ${RANKS[after.rank].name}</p>` : ''}<p class="pwr-line">Power level <b>${fmt(powerLevel(before.mmr), 0)}</b> → <b>${fmt(powerLevel(after.mmr), 0)}</b></p>${after.placement ? '<p class="muted">Provisional — get 4 muscles ranked.</p>' : ''}` });
+    alerts.push({ kind: 'rank', html: `<p class="sys-big">${before.ranked.length ? 'RANK UP!' : 'RANK UNLOCKED'}</p>${after.rank === RANKS.length - 1 ? '<p class="over9000">TOP RANK REACHED</p>' : ''}<div class="alert-emblem" style="--glow:${t.glow}">${emblem(after.rank, 140, 'float')}</div><p class="rank-name" style="color:${t.glow}">${RANKS[after.rank].name}</p>${before.ranked.length ? `<p class="muted">${RANKS[before.rank].name} → ${RANKS[after.rank].name}</p>` : ''}<p class="pwr-line">Power level <b>${fmt(powerLevel(before.mmr), 0)}</b> → <b>${fmt(powerLevel(after.mmr), 0)}</b></p>${after.placement ? '<p class="muted">Provisional — get 4 muscles ranked.</p>' : ''}` });
   }
   const mUps = MUSCLES.map(m => {
     const a = after.muscles[m.key].mmr, b = before.muscles[m.key].mmr;
