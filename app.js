@@ -212,6 +212,19 @@ const MUSCLE_OF = {
 };
 
 function getEx(id) { return LIB_MAP[id] || state.custom.find(c => c.id === id); }
+// roldanas: com 2 roldanas sente-se metade do peso da pilha (2:1), com 3 um terço, etc.
+const pulOf = e => clamp(Math.round(num(e?.pul)) || 1, 1, 4);
+const PULLEY_EQ = ['cable', 'latpull', 'seatedrow'];
+function canPulley(exId) {
+  const d = getEx(exId); if (!d || d.bw) return false;
+  if (!LIB_MAP[exId]) return true; // exercícios personalizados
+  return (REQ[exId] || []).flat().some(q => PULLEY_EQ.includes(q)) || /cable|pulley/i.test(d.name);
+}
+function lastPul(exId) {
+  const ws = state.workouts.filter(w => w.exercises.some(e => e.exId === exId))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  return ws.length ? pulOf(ws[0].exercises.find(e => e.exId === exId)) : 1;
+}
 function stdFor(def, sex) {
   if (!def.std) return null;
   if (sex !== 'f') return def.std;
@@ -288,8 +301,9 @@ function compute(st = state, excludeId = null) {
     w.exercises.forEach((e, ei) => {
       const def = getEx(e.exId); if (!def) return;
       let topW = null, topV = null, topE = 0, sv = 0, rankVol = 0;
+      const pul = pulOf(e);
       e.sets.forEach((set, si) => {
-        const wt = num(set.w), r = Math.round(num(set.r)); if (r <= 0) return;
+        const wt = num(set.w) / pul, r = Math.round(num(set.r)); if (r <= 0) return;
         const load = def.bw ? bw + wt : wt;
         const vol = load * r;
         wVol += vol; sv += vol; totalSets++; totalReps += r;
@@ -324,7 +338,7 @@ function compute(st = state, excludeId = null) {
       }
       s.sessions++;
       s.hist.push({ date: w.date, e1: topE, w: topW.w, v: topV.v, sv, wid: w.id });
-      s.last = { date: w.date, sets: e.sets, name: w.name };
+      s.last = { date: w.date, sets: e.sets, name: w.name, pul };
     });
     const wxp = 30 + Math.round(wVol / 100) + wPr * 50;
     xp += wxp; totalVol += wVol;
@@ -548,7 +562,7 @@ const VIEWS = {
             const valid = e.sets.filter(s => num(s.r) > 0);
             const flags = valid.length ? e.sets.reduce((acc, _, si) => { const f = C.prFlags[`${w.id}:${ei}:${si}`]; if (f) { acc.w ||= f.w; acc.v ||= f.v; } return acc; }, {}) : {};
             const best = valid.reduce((a, s) => num(s.w) > num(a?.w ?? -1) ? s : a, null);
-            return `<li><span class="n">${esc(def.name)}</span><span class="d">${valid.length}× ${best ? `${def.bw && !num(best.w) ? 'BW' : fmt(num(best.w)) + 'kg'}×${num(best.r)}` : '—'}</span>${flags.w ? prBadge('w', true) : ''}${flags.v ? prBadge('v', true) : ''}${valid.some(x => x.note) ? `<ul class="w-notes">${valid.map((x, i) => x.note ? `<li>📝 Set ${i + 1}: ${esc(x.note)}</li>` : '').join('')}</ul>` : ''}</li>`;
+            return `<li><span class="n">${esc(def.name)}${pulOf(e) > 1 ? ` <small class="pul-tag">${pulOf(e)} pulleys</small>` : ''}</span><span class="d">${valid.length}× ${best ? `${def.bw && !num(best.w) ? 'BW' : fmt(num(best.w)) + 'kg'}×${num(best.r)}` : '—'}</span>${flags.w ? prBadge('w', true) : ''}${flags.v ? prBadge('v', true) : ''}${valid.some(x => x.note) ? `<ul class="w-notes">${valid.map((x, i) => x.note ? `<li>📝 Set ${i + 1}: ${esc(x.note)}</li>` : '').join('')}</ul>` : ''}</li>`;
           }).join('')}
         </ul>
         <footer><span>Volume <b>${fmtKg(pw.vol, 0)}</b></span>${pw.prs ? `<span class="gold">★ ${pw.prs} record${pw.prs > 1 ? 's' : ''}</span>` : ''}</footer>
@@ -1131,13 +1145,13 @@ function lastInSplit(exId, key, excludeId) {
     .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
   if (!ws.length) return null;
   const e = ws[0].exercises.find(x => x.exId === exId);
-  return { date: ws[0].date, name: ws[0].name, sets: e.sets.filter(x => num(x.r) > 0), same: true };
+  return { date: ws[0].date, name: ws[0].name, sets: e.sets.filter(x => num(x.r) > 0), pul: pulOf(e), same: true };
 }
 function prevFor(exId) {
   const own = lastInSplit(exId, draftKey(), draft?.id);
   if (own) return own;
   const g = baseline?.[exId]?.last;
-  return g ? { date: g.date, name: g.name, sets: g.sets.filter(x => num(x.r) > 0), same: false } : null;
+  return g ? { date: g.date, name: g.name, sets: g.sets.filter(x => num(x.r) > 0), pul: g.pul || 1, same: false } : null;
 }
 
 function startPlanDay(di) {
@@ -1147,7 +1161,7 @@ function startPlanDay(di) {
   draft.exercises = day.ex.map(e => {
     const last = prevFor(e.id)?.sets || [];
     const w = last.length ? Math.max(...last.map(s => num(s.w))) : '';
-    return { exId: e.id, plan: `${e.sets} × ${e.reps}`, sets: Array.from({ length: e.sets }, () => ({ w, r: '' })) };
+    return { exId: e.id, plan: `${e.sets} × ${e.reps}`, ...(canPulley(e.id) && lastPul(e.id) > 1 ? { pul: lastPul(e.id) } : {}), sets: Array.from({ length: e.sets }, () => ({ w, r: '' })) };
   });
   renderEditor();
 }
@@ -1412,7 +1426,7 @@ function dailyQuests(c = C) {
   const ws = state.workouts.filter(w => w.date === t);
   const done = ws.flatMap(w => w.exercises);
   const setsOf = id => done.filter(e => e.exId === id).reduce((a, e) => a + e.sets.filter(s => num(s.r) > 0).length, 0);
-  const bestToday = id => Math.max(0, ...done.filter(e => e.exId === id).flatMap(e => e.sets.filter(s => num(s.r) > 0).map(s => num(s.w))));
+  const bestToday = id => Math.max(0, ...done.filter(e => e.exId === id).flatMap(e => e.sets.filter(s => num(s.r) > 0).map(s => num(s.w) / pulOf(e))));
   const prToday = c.prList.filter(p => p.date === t);
   const tp = todayPlanDay();
   const planDays = state.plan?.days.length || 0;
@@ -1605,7 +1619,8 @@ function exCard(e, ei) {
   const def = getEx(e.exId);
   const b = baseline[e.exId];
   const pv = prevFor(e.exId);
-  const prev = pv ? pv.sets.map(s => `${def.bw && !num(s.w) ? 'BW' : fmt(num(s.w))}×${num(s.r)}${s.note ? '📝' : ''}`).join(' · ') : null;
+  const prev = pv ? pv.sets.map(s => `${def.bw && !num(s.w) ? 'BW' : fmt(num(s.w))}×${num(s.r)}${s.note ? '📝' : ''}`).join(' · ') + (pv.pul > 1 ? ` (${pv.pul} pulleys)` : '') : null;
+  const pul = pulOf(e);
   const prevLbl = !pv ? 'Previous' : pv.same ? `Last ${esc(pv.name || 'session')} (${fmtDateShort(pv.date)})` : `First time in ${esc(draft.name || 'this workout')} · last anywhere${pv.name ? ` (${esc(pv.name)}, ${fmtDateShort(pv.date)})` : ''}`;
   const prevNotes = pv ? pv.sets.map((s, i) => s.note ? `<li>📝 Set ${i + 1}: ${esc(s.note)}</li>` : '').join('') : '';
   return `
@@ -1619,8 +1634,13 @@ function exCard(e, ei) {
     </div>
     ${b ? `<div class="ex-rec"><span>${prevLbl}: ${prev || '—'}</span><span>Record: <b class="gold">${def.bw ? (b.bestW.w ? '+' + fmt(b.bestW.w) : 'BW') : fmt(b.bestW.w)}kg</b> · <b class="cyan">${fmt(b.bestVol.v, 0)} vol</b>${num(state.goals?.[e.exId]) ? ` · 🎯 ${fmt(num(state.goals[e.exId]))}kg` : ''}</span></div>` : '<div class="ex-rec"><span>First time — this workout sets your baseline.</span></div>'}
     ${prevNotes ? `<ul class="prev-notes">${prevNotes}</ul>` : ''}
+    ${canPulley(e.exId) || pul > 1 ? `<div class="pulley">
+      <span>PULLEYS</span>
+      <div class="pul-seg">${[1, 2, 3, 4].map(n => `<button class="${n === pul ? 'on' : ''}" data-pul="${ei}:${n}" aria-label="${n} pulley${n > 1 ? 's' : ''}">${n}</button>`).join('')}</div>
+      <small class="pul-hint">${pul > 1 ? `You lift 1/${pul} of the stack — records and rank use the real load.` : 'Single pulley: you lift the full stack.'}</small>
+    </div>` : ''}
     <div class="sets">
-      <div class="set-h"><span>SET</span><span>${def?.bw ? '+KG' : 'KG'}</span><span>REPS</span><span>VOLUME</span><span></span><span></span></div>
+      <div class="set-h"><span>SET</span><span>${def?.bw ? '+KG' : pul > 1 ? 'STACK KG' : 'KG'}</span><span>REPS</span><span>VOLUME</span><span></span><span></span></div>
       ${e.sets.map((s, si) => `
       <div class="set" data-si="${si}">
         <span class="set-n">${si + 1}</span>
@@ -1641,8 +1661,9 @@ function refreshCard(ei) {
   const e = draft.exercises[ei], def = getEx(e.exId), b = baseline[e.exId];
   const bw = num(draft.bw) || num(state.profile.bw);
   let topW = null, topV = null;
+  const pul = pulOf(e);
   e.sets.forEach((s, si) => {
-    const w = num(s.w), r = Math.round(num(s.r));
+    const w = num(s.w) / pul, r = Math.round(num(s.r));
     const row = $(`.set[data-si="${si}"]`, card);
     const vol = r > 0 ? (def.bw ? bw + w : w) * r : 0;
     $('.set-vol', row).textContent = vol ? fmt(vol, 0) : '';
@@ -1731,7 +1752,7 @@ function closeModal() {
 function addExercise(exId) {
   const last = prevFor(exId)?.sets;
   const sets = last?.length ? last.map(s => ({ w: s.w, r: '' })) : [{ w: '', r: '' }];
-  draft.exercises.push({ exId, sets });
+  draft.exercises.push({ exId, ...(canPulley(exId) && lastPul(exId) > 1 ? { pul: lastPul(exId) } : {}), sets });
   closeModal(); renderEditor();
   setTimeout(() => $(`.ex-card[data-ei="${draft.exercises.length - 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
 }
@@ -1739,7 +1760,7 @@ function addExercise(exId) {
 /* ---------- guardar + notificações do Sistema ---------- */
 function saveDraft() {
   const exercises = draft.exercises
-    .map(e => ({ exId: e.exId, sets: e.sets.filter(s => num(s.r) > 0).map(s => ({ w: num(s.w), r: Math.round(num(s.r)), ...(String(s.note || '').trim() ? { note: String(s.note).trim().slice(0, 140) } : {}) })) }))
+    .map(e => ({ exId: e.exId, ...(pulOf(e) > 1 ? { pul: pulOf(e) } : {}), sets: e.sets.filter(s => num(s.r) > 0).map(s => ({ w: num(s.w), r: Math.round(num(s.r)), ...(String(s.note || '').trim() ? { note: String(s.note).trim().slice(0, 140) } : {}) })) }))
     .filter(e => e.sets.length);
   if (!exercises.length) { toast('Add at least one set with reps', 'bad'); return; }
   const before = C;
@@ -1859,7 +1880,7 @@ function demoData() {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-tab],[data-act],[data-go],[data-edit],[data-addset],[data-delset],[data-delex],[data-pick],[data-copy],[data-filter],[data-delcustom],[data-muscle],[data-rest],[data-range],[data-metric],[data-progex],[data-wview],[data-eq],[data-preset],[data-split],[data-goal],[data-len],[data-swap],[data-startday],[data-rankview],[data-pedit],[data-pdone],[data-pmove],[data-pdel],[data-padd],[data-preplace],[data-wday],[data-noteset]');
+  const el = ev.target.closest('[data-tab],[data-act],[data-go],[data-edit],[data-addset],[data-delset],[data-delex],[data-pick],[data-copy],[data-filter],[data-delcustom],[data-muscle],[data-rest],[data-range],[data-metric],[data-progex],[data-wview],[data-eq],[data-preset],[data-split],[data-goal],[data-len],[data-swap],[data-startday],[data-rankview],[data-pedit],[data-pdone],[data-pmove],[data-pdel],[data-padd],[data-preplace],[data-wday],[data-noteset],[data-pul]');
   if (!el) {
     if (ev.target.id === 'modal' && !$(".sys-window.k-warn, .sys-window.no-dismiss")) closeModal();
     return;
@@ -1909,7 +1930,7 @@ document.addEventListener('click', async ev => {
   if (d.copy) {
     const src = state.workouts.find(w => w.id === d.copy);
     draft.name = src.name; draft.planDay = src.planDay;
-    draft.exercises = src.exercises.map(e => ({ exId: e.exId, sets: e.sets.map(s => ({ w: s.w, r: '' })) }));
+    draft.exercises = src.exercises.map(e => ({ exId: e.exId, ...(pulOf(e) > 1 ? { pul: pulOf(e) } : {}), sets: e.sets.map(s => ({ w: s.w, r: '' })) }));
     return renderEditor();
   }
   if (d.addset !== undefined) {
@@ -1929,6 +1950,11 @@ document.addEventListener('click', async ev => {
     const ei = +el.closest('.ex-card').dataset.ei; draft.exercises[ei].sets.splice(+d.delset, 1);
     if (!draft.exercises[ei].sets.length) draft.exercises[ei].sets.push({ w: '', r: '' });
     return renderEditor();
+  }
+  if (d.pul) {
+    const [ei, n] = d.pul.split(':').map(Number);
+    if (n > 1) draft.exercises[ei].pul = n; else delete draft.exercises[ei].pul;
+    persistDraft(); return renderEditor();
   }
   if (d.delex !== undefined) { draft.exercises.splice(+d.delex, 1); return renderEditor(); }
   if (d.delcustom) {
